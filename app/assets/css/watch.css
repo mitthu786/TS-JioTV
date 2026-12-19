@@ -1,0 +1,247 @@
+.watch .player-head {
+    flex-wrap: nowrap;
+    gap: 12px;
+}
+.watch .player-head h1 {
+    min-width: 0;
+}
+.guide-link, .replay-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #c7cddd;
+    font-weight: 700;
+}
+.guide-link {
+    margin-left: auto;
+    min-height: 40px;
+    flex-shrink: 0;
+}
+.guide-link:hover, .replay-live:hover {
+    color: white;
+}
+.watch-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 430px);
+    gap: clamp(18px, 2vw, 32px);
+    align-items: start;
+}
+.watch-player, .watch-guide {
+    min-width: 0;
+}
+.watch #stage:not([hidden]) {
+    aspect-ratio: 16/9;
+    max-height: 76vh;
+}
+.watch .player-controls {
+    margin: 14px 0 0;
+    font-size: 14px;
+    color: #ccd1de;
+}
+.watch .player-controls.playback-error {
+    margin: 0;
+    min-height: clamp(260px, 34vw, 540px);
+    align-content: center;
+}
+.watch .player-controls select {
+    color: #fff;
+    background: var(--panel);
+}
+.watch-guide {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--panel);
+}
+.guide-status {
+    display: grid;
+    place-items: center;
+    min-height: 280px;
+    padding: 18px;
+    color: var(--muted);
+}
+.replay-live {
+    display: flex;
+    padding: 14px 18px;
+    overflow-wrap: anywhere;
+}
+.replay-live svg:last-child {
+    margin-left: auto;
+}
+.watch .programs {
+    gap: 0;
+}
+.watch .on-air, .watch .up-next {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+.watch .on-air {
+    display: block;
+    min-height: 0;
+}
+.watch .on-air .program-art {
+    position: relative;
+    inset: auto;
+    aspect-ratio: 16/9;
+}
+.watch .on-air .program-art::after {
+    background: linear-gradient(0deg, #151821, #151821a8 14%, transparent 42%);
+}
+.watch .program-copy {
+    margin-top: -34px;
+    width: 100%;
+    padding: 0 18px 18px;
+}
+.watch .program-copy .button, .watch .next-in {
+    display: none;
+}
+.watch .program-copy .eyebrow {
+    font-size: 11px;
+    color: white;
+    gap: 9px;
+    text-shadow: 0 1px 4px #000;
+}
+.watch .program-copy .live {
+    font-size: 10px;
+    line-height: 21px;
+}
+.watch .program-copy h2 {
+    font-size: clamp(20px, 1.6vw, 26px);
+    margin-block: 12px 6px;
+    line-height: 1.2;
+}
+.watch .program-meta, .watch .synopsis {
+    color: #b9bfd0;
+    font-size: 13px;
+}
+.watch .program-meta {
+    font-weight: 500;
+}
+.watch .airtime {
+    margin-top: 16px;
+    font-size: 13px;
+}
+.watch .up-next {
+    border-top: 1px solid var(--line);
+    padding: 18px;
+    gap: 12px;
+    color: #b9bfd0;
+    font-size: 12px;
+}
+.watch .up-next .program-art {
+    flex: 0 0 33%;
+    min-height: 68px;
+}
+.watch .up-next .eyebrow {
+    font-size: 10px;
+}
+.watch .up-next h3 {
+    font-size: 16px;
+}
+.recommendations {
+    margin-top: clamp(26px, 2.6vw, 40px);
+}
+.recommendations h2 {
+    font-size: clamp(20px, 1.8vw, 27px);
+}
+.recommendations .grid {
+    margin-top: 18px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.recommendations .tile img:not([hidden]) + strong {
+    display: none;
+}
+@media (max-width: 1020px) {
+    .watch-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .watch .programs {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+    .watch .on-air, .watch .up-next {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+    }
+    .watch .on-air .program-art, .watch .up-next .program-art {
+        flex: 0 0 30%;
+        border-radius: 10px;
+        min-height: 76px;
+    }
+    .watch .on-air .program-art::after {
+        display: none;
+    }
+    .watch .program-copy {
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+    }
+    .watch .program-copy h2 {
+        font-size: 18px;
+        margin: 6px 0;
+    }
+    .watch .program-copy .live, .watch .program-meta, .watch .program-copy .synopsis {
+        display: none;
+    }
+    .watch .program-copy .eyebrow {
+        color: #ff7584;
+        text-shadow: none;
+        font-size: 10px;
+    }
+    .watch .airtime {
+        margin: 6px 0 9px;
+        font-size: 12px;
+    }
+    .watch .up-next {
+        border-top: 0;
+        border-left: 1px solid var(--line);
+    }
+    .watch .guide-status {
+        grid-column: 1/-1;
+        min-height: 138px;
+    }
+    .recommendations .grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@media (max-width: 780px) {
+    .watch .player-head {
+        margin-block: 12px;
+        gap: 9px;
+    }
+    .watch .player-head h1 {
+        font-size: 19px;
+    }
+    .watch .programs {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .watch .up-next {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+    }
+    .watch .program-copy h2, .watch .up-next h3 {
+        font-size: 16px;
+    }
+    .watch .on-air, .watch .up-next {
+        padding: 13px;
+        gap: 12px;
+    }
+    .watch .on-air .program-art, .watch .up-next .program-art {
+        flex-basis: min(31%, 148px);
+    }
+}
+@media (max-width: 560px) {
+    .guide-link span {
+        display: none;
+    }
+    .guide-link {
+        justify-content: center;
+        width: 40px;
+    }
+    .recommendations .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

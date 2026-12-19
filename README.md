@@ -1,123 +1,184 @@
 <div align="center">
-  <img src="https://i.ibb.co/BcjC6R8/jiotv.png" width="120">
-  <h1 align="center">TS-JioTV : ReBorn</h1>
-  <p align="center">PHP Script for JioTV Streaming with Catchup & Multi-Device Support</p>
-  
-  [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/mitthu786/TS-JioTV/blob/main/LICENSE)
-  [![PHP Version](https://img.shields.io/badge/PHP-7.4%2B-blue.svg)](https://php.net/)
-  [![Telegram Channel](https://img.shields.io/badge/Join-Telegram%20Channel-blue.svg)](https://tsneh.vercel.app/ts-tg)
+  <img src="app/assets/images/mark.svg" width="76" alt="TS-JioTV">
+  <h1>TS-JioTV · ReBorn</h1>
+  <p><strong>Live TV, seven-day catch-up and M3U playlists on your own PHP server.</strong></p>
+  <p>
+    <a href="LICENSE"><img alt="GPL v3" src="https://img.shields.io/badge/license-GPL%20v3-2c9d74?style=flat-square"></a>
+    <a href="https://www.php.net/"><img alt="PHP 8.1 or newer" src="https://img.shields.io/badge/PHP-8.1%2B-777bb4?style=flat-square"></a>
+    <img alt="HLS and DASH" src="https://img.shields.io/badge/streaming-HLS%20%2B%20DASH-ff374d?style=flat-square">
+    <a href="https://tsneh.vercel.app/ts-tg"><img alt="Join the Telegram community" src="https://img.shields.io/badge/Telegram-Community-229ed9?style=flat-square"></a>
+  </p>
+  <p>
+    <a href="#installation">Installation</a> ·
+    <a href="#previews">Screenshots</a> ·
+    <a href="#playlists">Playlists</a> ·
+    <a href="#settings">Settings</a>
+  </p>
 </div>
 
----
+[![Desktop home with the Star Movies banner, search, language and genre filters, and live channels](docs/screenshots/desktop-home.jpg)](docs/screenshots/desktop-home.jpg)
 
-## 🚀 Cutting-Edge Features
+## 📺 Features
 
-### 🎥 **Core Script Features:**
+| Feature              | What you can do                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Live TV**          | Browse a dark, responsive catalog with 13 rotating banners. Pause the carousel or swipe through it on mobile.                        |
+| **Search & My List** | Press `/` to search by channel, language or genre. Filter by quality and catch-up availability. Bookmarks stay in your browser.      |
+| **Program guide**    | See what's on now, how much time is left and what's next. The guide uses Indian Standard Time and updates independently of playback. |
+| **Catch-up TV**      | Pick a date and replay available programs from the past seven days.                                                                  |
+| **JW Player**        | Watch with the original custom skin, adaptive quality, fullscreen and audio selection when the stream provides multiple tracks.      |
+| **Recommendations**  | Choose from up to six related channels, ranked by genre and language.                                                                |
+| **IPTV**             | Copy or download a filtered M3U playlist with channel logos, groups and catch-up links.                                              |
 
-- 🌟 **Sleek & Modern UI**
-- 📅 **7-Day Catchup TV Support**
-- 🔐 **Secure OTP Login**
-- 🕸️ **Built-in Proxy Support**
-- 🎥 **Enhanced Channel Filters**
-- 🎬 **Multi-Audio Streaming Support**
-- 🌐 **Adaptive Streaming with Quality Selection**
-- 💻 **Cross-Platform Compatibility (Mobile, Android TV, PC Browsers)**
-- 📱 **Added Non-Apache Compatibility**
+Playback requires a JioTV account with access to the selected channel. Listings and recommendations can include channels outside your plan.
 
-### 💖 **Next-Gen Player Features:**
+<a id="previews"></a>
 
-- 🔍 **Powerful Search Engine**
-  - **Channel-Based Search** (e.g., Sony, Zee, Star...)
-  - **Genre-Based Search** (e.g., Entertainment, Kids, Movies, Music...)
-  - **Language-Based Search** (e.g., Hindi, Tamil, Kannada, Odia...)
+## 📸 Interface previews
 
----
+### Mobile
 
-## 📸 Interface Previews
+<p align="center">
+  <a href="docs/screenshots/mobile-home.jpg"><img src="docs/screenshots/mobile-home.jpg" width="31%" alt="Mobile home with the MTV banner and channel filters"></a>
+  <a href="docs/screenshots/mobile-guide.jpg"><img src="docs/screenshots/mobile-guide.jpg" width="31%" alt="Zee Cinema HD program poster, remaining time and next movie"></a>
+  <a href="docs/screenshots/mobile-player.jpg"><img src="docs/screenshots/mobile-player.jpg" width="31%" alt="Mobile JW Player, source selector and live schedule"></a>
+</p>
+
+### Desktop
+
+| Now playing & up next                                                                                                            | Seven-day catch-up                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| [![Star Plus HD program guide with a live progress bar](docs/screenshots/desktop-guide.jpg)](docs/screenshots/desktop-guide.jpg) | [![Discovery catch-up calendar and episode posters](docs/screenshots/desktop-catchup.jpg)](docs/screenshots/desktop-catchup.jpg) |
+
+[![Desktop catch-up player with the live Sony Max HD guide and recommended movie channels](docs/screenshots/desktop-player.jpg)](docs/screenshots/desktop-player.jpg)
+
+The player previews show the poster before playback. Select any screenshot to open it at full size.
+
+<a id="installation"></a>
+
+## 🚀 Installation
+
+### 1. Prepare your PHP server
+
+Use **PHP 8.1 or newer** with cURL, OpenSSL, DOM/XML, JSON, sessions and ctype. The app needs no Composer or npm installation. JW Player loads from its hosted library.
+
+- **Windows or Linux** — Use [XAMPP](https://www.apachefriends.org/download.html) or an existing PHP server. For Apache, enable `mod_rewrite` and allow the included `.htaccess` rules.
+- **Android** — Use a local PHP server such as KSWEB with the required extensions, or open the app on a trusted LAN using the server computer's address.
+- **Nginx or LiteSpeed** - If your server ignores Apache rules, disable directory listings and block access to dotfiles, INI files, archives, backups, `storage/`, `app/Core/`, `app/Views/` and `app/assets/data/` before signing in. Use the PHP links below when rewrites are unavailable.
+
+### 2. Install the project
+
+From your web server's document root, clone the repository or [download the source ZIP](https://github.com/mitthu786/TS-JioTV/archive/refs/heads/main.zip) and rename the extracted folder to `TS-JioTV`.
+
+```sh
+git clone https://github.com/mitthu786/TS-JioTV.git TS-JioTV
+```
+
+On Windows with XAMPP, the home page should be at `C:\xampp\htdocs\TS-JioTV\index.php`. Keep the hidden `.htaccess` files. Give PHP write access to `storage/` and its session directory.
+
+### 3. Start watching
+
+1. Start the server and open [TS-JioTV](http://localhost/TS-JioTV/). If your server uses port 8000, open [localhost on port 8000](http://localhost:8000/TS-JioTV/).
+2. Choose **Sign in**, enter your Jio mobile number and verify the OTP.
+3. Pick a channel and choose **Watch Live**, or open **Catch-up** and select a program.
+
+### Playback options
+
+The web player prefers DASH with Widevine on supported browsers. Use localhost or trusted HTTPS and enable protected content. When both sources are available, use **Source** below the player to switch to HLS.
+
+PHP relays the DASH manifest and encrypted segments. The browser obtains the license directly from JioTV. If Widevine fails, the player can fall back to an available HLS stream. If JW Player cannot load, native HLS or the bundled HLS.js player handles HLS playback.
+
+<a id="playlists"></a>
+
+## ▶️ M3U playlists
+
+Open the playlist icon to select all channels or only channels with catch-up. Group by genre or language, then copy the URL into an IPTV player such as TiviMate or OTT Navigator.
+
+| Playlist                     | URL                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------ |
+| All channels                 | [playlist.m3u](http://localhost/TS-JioTV/app/playlist.m3u)                                 |
+| Hindi news with catch-up     | [Filtered M3U](http://localhost/TS-JioTV/app/playlist.m3u?lang=Hindi&genre=News&catchup=1) |
+| Channels grouped by language | [Language groups](http://localhost/TS-JioTV/app/playlist.m3u?group=lang)                   |
+| PHP links without rewrites   | [playlist.php?portable=1](http://localhost/TS-JioTV/app/playlist.php?portable=1)           |
+| Original Apache URL          | [tsjio_playlist.m3u](http://localhost/TS-JioTV/app/tsjio_playlist.m3u)                     |
+
+M3U exports use HLS. The web app and playlist share the automatically updated channel catalog. The server checks for updates on the first request after ten minutes. If the feed is unavailable, it uses the last successful catalog or a small offline selection. On a second device, replace `localhost` with the server's LAN address and include the correct port.
+
+<a id="settings"></a>
+
+## 🔐 Account, settings & proxies
+
+Open the gear icon for [Settings](http://localhost/TS-JioTV/app/settings) or use [settings.php](http://localhost/TS-JioTV/app/settings.php). The initial settings password is **1234**.
+
+> [!IMPORTANT]
+> Change `lock_password` in [config.ini](config.ini) before enabling LAN access. Keep the quotes and avoid committing your personal password. The lock protects management actions. All permitted devices share one playback account.
+
+```ini
+[settings]
+lock_password = "1234"
+prefer_drm = true
+proxy = true
+local_proxy = ""
+allow_lan = false
+hostname = ""
+```
+
+| Setting         | Purpose                                                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lock_password` | Change this in `config.ini`. Anyone with Settings open must unlock it again on the next request.                                                                                          |
+| `prefer_drm`    | Choose Widevine first when the browser and channel support it.                                                                                                                            |
+| `proxy`         | Relay HLS segments locally. Turning it off sends eligible requests directly to the CDN. Sony and DASH streams still use the relay.                                                        |
+| `local_proxy`   | Optional outbound proxy for PHP, such as `http://127.0.0.1:8080` or `socks5h://127.0.0.1:1080`. Supports loopback HTTP, HTTPS, SOCKS5 and SOCKS5h proxies. Browser requests are separate. |
+| `allow_lan`     | Allow devices on a trusted private network. Leave off for local use.                                                                                                                      |
+| `hostname`      | Optional virtual host name without a protocol, port or path.                                                                                                                              |
+
+Settings saves playback and network overrides in the ignored `config.local.ini`. PHP needs write access to the project directory to save from the interface. You can also edit the files directly.
+
+Use Settings to refresh the session, switch accounts or sign out on all devices. The page locks after 15 minutes or when you choose **Lock now**. Five failed password attempts block that client for the rest of the ten-minute window.
+
+<details>
+<summary><strong>Project layout</strong></summary>
+
+| Folder                          | Contents                                                       |
+| ------------------------------- | -------------------------------------------------------------- |
+| `app/Core/`                     | Configuration, account, catalog, guide, routes and media relay |
+| `app/Views/`                    | Layout, settings, login, program guide and player templates    |
+| `app/login/` and `app/catchup/` | Account and replay entry points                                |
+| `app/assets/`                   | Styles, JavaScript, local banners, Manrope and HLS.js          |
+| `docs/screenshots/`             | Desktop and mobile README previews                             |
+| `storage/`                      | Private runtime files and the shared ten-minute channel cache  |
+
+The original hex channel links, `ts_live_202.m3u8` and legacy relay aliases remain available with the supplied Apache rules.
+
+</details>
+
+<details>
+<summary><strong>Storage and private hosting</strong></summary>
+
+- Keep the server private. Avoid public reverse proxies and port forwarding. Use HTTPS on your network.
+- Account data uses AES-256-GCM. The default key and encrypted account share the storage directory. Anyone with both can read the account.
+- For separate storage, set `TSJIO_STORAGE` to a private writable directory outside the document root and `TSJIO_KEY` to a stable, random 64-character hexadecimal secret before signing in. Changing the key requires another sign-in.
+- Set `TSJIO_SESSIONS` to use a private PHP session directory. Existing credential files in `app/assets/data/` are imported on first read and removed after a successful save. Back them up privately before upgrading if needed.
+
+</details>
+
+## 💡 Troubleshooting
+
+| Symptom                  | What to check                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| JioTV error 3012         | JioTV found no eligible plan. Check the channel in the official app using the same number.                    |
+| OTP expired              | Request a new code after the 30-second cooldown. Each challenge lasts ten minutes or five attempts.           |
+| Clean URL returns 404    | Check Apache rewrite rules or open [the PHP playlist](http://localhost/TS-JioTV/app/playlist.php?portable=1). |
+| A long stream stops      | Relay links expire after four hours. Reopen the channel to request a fresh link.                              |
+| Catalog shows saved data | Check the server's connection, TLS trust store, proxy settings and PHP error log.                             |
+
+## 💬 Community & support
+
+[Telegram community](https://tsneh.vercel.app/ts-tg) · [Email support](mailto:techiesneh@protonmail.com) · [Report an issue](https://github.com/mitthu786/TS-JioTV/issues) · [Star history](https://www.star-history.com/#mitthu786/TS-JioTV&Date)
+
+Please remove phone numbers, credentials, cookies, session files and signed playback links from reports.
 
 <div align="center">
-  <h3>📱 Mobile Experience</h3>
-  <img src="https://i.ibb.co/k2qY5Ny6/m-1.png" width="150" alt="Mobile Home">
-  <img src="https://i.ibb.co/d4r760Rn/m-2.png" width="150" alt="Catchup">
-  <img src="https://i.ibb.co/HfHnR4mG/m-3.png" alt="Mobile Catchup View" width="150">
-</div>
-
-<div align="center">
-  <h3>🖥️ Desktop & TV Interface</h3>
-  <img src="https://i.ibb.co/7JK6kWzx/d-1.png" alt="PC Home" width="300">
-  <img src="https://i.ibb.co/B5z65DZk/d-2.png" alt="PC 7-Day Catchup" width="300">
-  <img src="https://i.ibb.co/vC0SgCq1/d-3.png" alt="PC Catchup Playback" width="300">
-</div>
-
----
-
-## 📌 Installation Guide
-
-### 🅰️ **Step 1: Install PHP Web Server**
-
-#### 🔥 Android Users:
-
-- **KSWEB PRO v3.987** (Supports up to Android 14)
-- 📥 [Download APK](https://tsneh.vercel.app/ksweb_3.987.apk)
-
-#### 🖥️ Windows & Linux Users:
-
-- **XAMPP (Apache + PHP) [Now Support `Nginx` and `LiteSpeed`]**
-- 📥 [Download XAMPP](https://www.apachefriends.org/download.html)
-
-### 🅱️ **Step 2: Get TS-JioTV Files**
-
-- 📥 [Download TS-JioTV ZIP](https://tsnehcors.mitthu.workers.dev/?https://github.com/mitthu786/TS-JioTV/blob/main/TS-JioTV.zip?raw=true)
-- Extract files into **LocalHost `Htdocs` Root Folder**
-
-### 🅾️ **Step 3: Start Your Server**
-
-1. **Launch KSWEB App & Start Apache Server**
-2. **Verify Apache Server is Running**
-   <p align="center">
-     <img src="https://i.ibb.co/GpGSP01/apache-htdoc.jpg" alt="Apache Setup" width="450">
-   </p>
-3. **Access TS-JioTV in Your Browser:**
-   ```sh
-   http://localhost:8000/TS-JioTV/
-   ```
-4. **Login with your credentials** 🔑
-5. **Enjoy Uninterrupted JioTV Streaming!** 🎉
-
----
-
-## ▶️ Playlist Streaming Support
-
-- Use this URL for **Tivimate or OTT Navigator Players:**
-  ```sh
-  http://localhost:8000/TS-JioTV/app/tsjio_playlist.m3u
-  ```
-
----
-
-## 🌍 Proxy Support (For Users Outside India)
-
-- **Enable Proxy:** Edit `config.ini` file in main directory as follow :-
-
-  ```ini
-  // Activate Proxy
-  [settings]
-  proxy=true
-  ```
-
----
-
-## ⭐ Star History & Popularity
-
-## [![Star History Chart](https://api.star-history.com/svg?repos=mitthu786/TS-JioTV&type=Date)](https://www.star-history.com/#mitthu786/TS-JioTV&Date)
-
-## 📞 Contact & Support
-
-- 📢 **Join Our Telegram Community:** [Click Here](https://tsneh.vercel.app/ts-tg)
-- ✉️ **Support & Queries:** [Email Us](mailto:techiesneh@protonmail.com)
-
----
-
-<div align="center">
-  <strong>© 2021-25 👨🏻‍💻 Techie Sneh</strong>
+  <strong>© 2021–2026 Techie Sneh · SnehTV</strong><br>
+  <a href="LICENSE">GNU GPL v3</a> · <a href="app/assets/vendor/">Third-party notices</a>
 </div>

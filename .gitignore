@@ -1,5 +1,9 @@
 *.jtv
-.idea
+/TS-JioTV.zip
 .idea/
 test/
 decrypt/
+storage/*
+!storage/.htaccess
+config.local.ini
+*.log

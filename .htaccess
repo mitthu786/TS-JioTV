@@ -1,2 +1,11 @@
-RewriteCond %{REQUEST_FILENAME}.php -f
-RewriteRule !.*\.php$ %{REQUEST_FILENAME}.php [QSA,L]
+Options -Indexes
+<FilesMatch "(?i)^(\.|.*\.(ini|jtv|zip|log|lock|bak|env)$)">
+    Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^ - [E=TSJIO_REWRITE:1]
+    RewriteRule ^(?:\.|test/|tests/|storage/|app/(?:Core|Views|assets/data)/) - [F,NC]
+    RewriteCond %{REQUEST_FILENAME}.php -f
+    RewriteRule ^([a-zA-Z0-9_-]+)$ $1.php [L]
+</IfModule>

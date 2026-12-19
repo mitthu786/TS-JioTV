@@ -1,4 +1,11 @@
-RewriteEngine On
-RewriteRule ^cp_([A-Za-z0-9-=-_-!-~--]+)/?$ cp.php?data=$1 [NC,L]
-RewriteRule ^cplay_([A-Za-z0-9-=-_-!-~--]+)/?$ cplay.php?data=$1 [NC,L]
-RewriteRule ^ts_catchup_([A-Za-z0-9-=-_-!-~--]+)_([A-Za-z0-9-=-_-!-~--]+)_([A-Za-z0-9-=-_-!-~--]+)_([A-Za-z0-9-=-_-!-~--]+).m3u8/?$ cpapi.php?id=$1&srno=$2&begin=$3&end=$4 [NC,L]
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^ - [E=TSJIO_REWRITE:1]
+    RewriteRule ^([0-9]{1,10})/([a-zA-Z0-9_-]{1,64})/([0-9T]+)/([0-9T]+)\.m3u8$ cpapi.php?id=$1&srno=$2&begin=$3&end=$4 [QSA,L]
+    RewriteRule ^cpSonyAuth(?:\.php)?$ ../stream.php?legacy=sony&catchup=1 [QSA,L]
+    RewriteRule ^cpauth(?:\.php)?$ ../stream.php?legacy=auth&catchup=1 [QSA,L]
+    RewriteRule ^cpstream(?:\.php)?$ ../stream.php?catchup=1 [QSA,L]
+    RewriteRule ^(cp|cplay)_([a-f0-9]+)/?$ $1.php?data=$2 [NC,L]
+    RewriteRule ^ts_catchup_([0-9]+)_([a-z0-9-]+)_([0-9T]+)_([0-9T]+)\.m3u8/?$ cpapi.php?id=$1&srno=$2&begin=$3&end=$4 [NC,L]
+    RewriteRule ^(cp|cplay|cpapi)$ $1.php [L]
+</IfModule>
