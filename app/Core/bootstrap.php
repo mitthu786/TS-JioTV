@@ -2,10 +2,60 @@
 // Copyright 2021-2026 SnehTV, Inc. • TechieSneh
 declare(strict_types=1);
 
+if (PHP_VERSION_ID < 80000) {
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('TS-JioTV requires PHP 8.0 or newer. Current PHP version: ' . PHP_VERSION);
+}
+
 ini_set('display_errors', '0');
 date_default_timezone_set('Asia/Kolkata');
 define('ROOT', dirname(__DIR__, 2));
-define('STORAGE', getenv('TSJIO_STORAGE') ?: ROOT . '/storage');
+
+function ensureDir(string $dir): bool
+{
+    if (is_dir($dir)) {
+        return true;
+    }
+    return @mkdir($dir, 0700, true) || is_dir($dir);
+}
+
+function dirWritable(string $dir): bool
+{
+    if (!ensureDir($dir) || !is_writable($dir)) {
+        return false;
+    }
+    $probe = $dir . '/.write-' . bin2hex(random_bytes(8));
+    $handle = @fopen($probe, 'x');
+    if (!$handle) {
+        return false;
+    }
+    fclose($handle);
+    @unlink($probe);
+    return true;
+}
+
+function resolveStorage(): string
+{
+    $configured = getenv('TSJIO_STORAGE');
+    if (is_string($configured) && $configured !== '') {
+        ensureDir($configured);
+        return rtrim($configured, '/\\');
+    }
+    $default = ROOT . '/storage';
+    if (is_dir($default) && is_writable($default) && is_file($default . '/secret.php')) {
+        return $default;
+    }
+    if (dirWritable($default)) {
+        return $default;
+    }
+    // Fall back to an app-private temp directory when docroot storage is read-only (e.g. Android scoped storage).
+    $fallback = rtrim(sys_get_temp_dir(), '/\\') . '/ts-jiotv-' . substr(hash('sha256', ROOT), 0, 16);
+    ensureDir($fallback);
+    return $fallback;
+}
+
+define('STORAGE', resolveStorage());
 
 function fail(int $status, string $message): void
 {
@@ -14,9 +64,25 @@ function fail(int $status, string $message): void
     exit($message);
 }
 
+const SAFE_ERRORS = [
+    'Cannot lock storage',
+    'Invalid storage',
+    'Cannot write storage',
+    'Invalid storage key',
+    'Cannot protect data',
+    'Cannot clear old credentials',
+    'Session storage unavailable',
+    'Invalid settings section',
+    'Invalid configuration flag',
+    'Missing settings section',
+    'Configuration write failed',
+];
+
 set_exception_handler(static function (Throwable $error): void {
-    // URLs and upstream body text may contain credentials.
-    error_log(sprintf('JioTV %s at %s:%d', get_class($error), basename($error->getFile()), $error->getLine()));
+    // URLs and upstream body text may contain credentials. Only log allowlisted internal reasons.
+    $reason = $error instanceof RuntimeException && in_array($error->getMessage(), SAFE_ERRORS, true)
+        ? ' (' . $error->getMessage() . ')' : '';
+    error_log(sprintf('JioTV %s%s at %s:%d', get_class($error), $reason, basename($error->getFile()), $error->getLine()));
     fail(500, 'Unable to complete this request. Check the server log and storage permissions.');
 });
 
@@ -26,6 +92,9 @@ require_once __DIR__ . '/Routes.php';
 
 function localAddress(string $ip): bool
 {
+    if (str_starts_with(strtolower($ip), '::ffff:')) {
+        $ip = substr($ip, 7);
+    }
     if (in_array($ip, ['127.0.0.1', '::1'], true)) {
         return true;
     }
@@ -35,7 +104,7 @@ function localAddress(string $ip): bool
 
 function https(): bool
 {
-    return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    return !empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off';
 }
 
 function origin(): string
@@ -118,12 +187,25 @@ function startSession(): void
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
-    if (getenv('TSJIO_SESSIONS')) {
-        session_save_path(getenv('TSJIO_SESSIONS'));
+    $custom = getenv('TSJIO_SESSIONS');
+    if (is_string($custom) && $custom !== '') {
+        ensureDir($custom);
+        session_save_path($custom);
     }
     session_name('TSJIO' . substr(hash('sha256', ROOT), 0, 10));
     session_set_cookie_params(['httponly' => true, 'secure' => https(), 'samesite' => 'Lax', 'path' => basePath()]);
-    if (!session_start(['use_strict_mode' => 1, 'use_only_cookies' => 1])) {
+    $options = ['use_strict_mode' => 1, 'use_only_cookies' => 1];
+    if (!@session_start($options)) {
+        if ((!is_string($custom) || $custom === '') && ini_get('session.save_handler') === 'files') {
+            $fallback = STORAGE . '/sessions';
+            if (ensureDir($fallback)) {
+                session_save_path($fallback);
+                if (@session_start($options)) {
+                    $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+                    return;
+                }
+            }
+        }
         throw new RuntimeException('Session storage unavailable');
     }
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));

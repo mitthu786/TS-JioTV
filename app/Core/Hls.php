@@ -125,39 +125,31 @@ function serveResource(string $url, string $kind, array $context, array $account
         }
         $headers[] = 'Range: ' . $range;
     }
+    if (!$playlist) {
+        $mime = match (strtolower(pathinfo((string)parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION))) {
+            'ts' => 'video/mp2t', 'aac' => 'audio/aac', 'vtt' => 'text/vtt',
+            'm4s', 'mp4', 'dash' => 'video/mp4', default => 'application/octet-stream'
+        };
+        streamUpstream($url, $headers, $mime, 20);
+        return;
+    }
     [$status, $body, $response] = requestUpstream($url, $headers, null, 20);
     if (!in_array($status, [200,206], true)) {
         fail(in_array($status, [401,403,404,416,429], true) ? $status : 502, 'Media request failed.');
     }
-    if ($playlist) {
-        // Scope each CDN cookie to this playlist, including rotated variant cookies.
-        foreach ($response['set-cookie'] ?? [] as $line) {
-            if (preg_match('/^(__hdnea[^=]*=[^;]+)/i', $line, $m)) {
-                $context['cookie'] = $m[1];
-            }
+    // Scope each CDN cookie to this playlist, including rotated variant cookies.
+    foreach ($response['set-cookie'] ?? [] as $line) {
+        if (preg_match('/^(__hdnea[^=]*=[^;]+)/i', $line, $m)) {
+            $context['cookie'] = $m[1];
         }
-        if ($kind === 'dash') {
-            header('Content-Type: application/dash+xml');
-            echo rewriteDash($body, $url, $context, $account);
-            return;
-        }
-        header('Content-Type: application/vnd.apple.mpegurl');
-        echo rewriteHls($body, $url, $context, $account);
+    }
+    if ($kind === 'dash') {
+        header('Content-Type: application/dash+xml');
+        echo rewriteDash($body, $url, $context, $account);
         return;
     }
-    http_response_code($status);
-    $mime = match (strtolower(pathinfo(parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION))) {
-        'ts' => 'video/mp2t', 'aac' => 'audio/aac', 'vtt' => 'text/vtt',
-        'm4s', 'mp4', 'dash' => 'video/mp4', default => 'application/octet-stream'
-    };
-    header('Content-Type: ' . $mime);
-    header('Accept-Ranges: bytes');
-    header('Content-Length: ' . strlen($body));
-    $range = $response['content-range'][0] ?? '';
-    if (preg_match('/^bytes \d+-\d+\/(?:\d+|\*)$/D', $range)) {
-        header('Content-Range: ' . $range);
-    }
-    echo $body;
+    header('Content-Type: application/vnd.apple.mpegurl');
+    echo rewriteHls($body, $url, $context, $account);
 }
 
 function relayTicket(): void

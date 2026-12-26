@@ -13,16 +13,17 @@ function proxyAddress(string $address): string
     return $address;
 }
 
-function requestUpstream(string $url, array $headers = [], ?string $body = null, int $timeout = 12): array
+function initCurl(string $url, array $headers, int $timeout, array &$responseHeaders)
 {
     if (!str_starts_with($url, 'https://') || preg_match('/[\r\n\x00]/', implode('', $headers))) {
         throw new InvalidArgumentException('Invalid upstream request');
     }
-    $responseHeaders = [];
+    if (!function_exists('curl_init')) {
+        fail(503, 'PHP cURL extension is required. Enable curl in php.ini.');
+    }
     $curl = curl_init($url);
     curl_setopt_array($curl, [
         CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-        CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_CONNECTTIMEOUT => min(4, $timeout),
@@ -38,14 +39,84 @@ function requestUpstream(string $url, array $headers = [], ?string $body = null,
             return strlen($line);
         }
     ]);
+    return $curl;
+}
+
+function logCurlError(int $errno): void
+{
+    $hint = in_array($errno, [51, 58, 60, 77], true)
+        ? ' (TLS/CA certificate error; check curl.cainfo/openssl.cafile in php.ini)' : '';
+    error_log('JioTV upstream transport error ' . $errno . $hint);
+}
+
+function requestUpstream(string $url, array $headers = [], ?string $body = null, int $timeout = 12): array
+{
+    $responseHeaders = [];
+    $curl = initCurl($url, $headers, $timeout, $responseHeaders);
+    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
     if ($body !== null) {
         curl_setopt($curl, CURLOPT_POSTFIELDS, $body);
     }
     $result = curl_exec($curl);
     $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
     if ($result === false) {
-        error_log('JioTV upstream transport error ' . curl_errno($curl));
+        logCurlError(curl_errno($curl));
         $status = 0;
     }
     return [$status, (string)$result, $responseHeaders];
+}
+
+function streamUpstream(string $url, array $headers, string $mime, int $timeout = 20): void
+{
+    $responseHeaders = [];
+    $curl = initCurl($url, $headers, $timeout, $responseHeaders);
+    $headersSent = false;
+    $status = 0;
+    $emitHeaders = static function () use (&$headersSent, &$status, &$responseHeaders, $mime): void {
+        http_response_code($status);
+        header('Content-Type: ' . $mime);
+        header('Accept-Ranges: bytes');
+        $length = $responseHeaders['content-length'][0] ?? '';
+        if (empty($responseHeaders['content-encoding']) && ctype_digit($length)) {
+            header('Content-Length: ' . $length);
+        }
+        $range = $responseHeaders['content-range'][0] ?? '';
+        if (preg_match('/^bytes \d+-\d+\/(?:\d+|\*)$/D', $range)) {
+            header('Content-Range: ' . $range);
+        }
+        $headersSent = true;
+    };
+    curl_setopt_array($curl, [
+        CURLOPT_RETURNTRANSFER => false,
+        CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$headersSent, &$status, $emitHeaders) {
+            if (!$headersSent) {
+                $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+                if (!in_array($status, [200, 206], true)) {
+                    return 0;
+                }
+                $emitHeaders();
+            }
+            echo $chunk;
+            return strlen($chunk);
+        },
+    ]);
+    $result = curl_exec($curl);
+    if (!$headersSent) {
+        $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        if (!in_array($status, [200, 206], true)) {
+            if ($result === false && $status === 0) {
+                logCurlError(curl_errno($curl));
+            }
+            fail(in_array($status, [401, 403, 404, 416, 429], true) ? $status : 502, 'Media request failed.');
+        }
+        if ($result === false) {
+            logCurlError(curl_errno($curl));
+            fail(502, 'Media request failed.');
+        }
+        $emitHeaders();
+        return;
+    }
+    if ($result === false) {
+        logCurlError(curl_errno($curl));
+    }
 }

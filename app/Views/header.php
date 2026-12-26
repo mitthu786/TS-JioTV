@@ -52,6 +52,7 @@ $assets = appUrl('assets/');
     <p>Paste this URL into your IPTV player. Use the server’s LAN address for other devices on a trusted network.</p>
     <label>Include<select id="playlistScope"><option value="">All channels</option><option value="1">Channels with catch-up</option></select></label>
     <label>Group by<select id="playlistGroup"><option value="">Genre</option><option value="lang">Language</option></select></label>
+    <label>Link format<select id="playlistFormat"><option value="">Automatic</option><option value="1">Portable (.php links)</option></select></label>
     <label for="playlistUrl">Playlist URL</label>
     <input id="playlistUrl" readonly value="<?= e(origin() . playlistUrl()) ?>">
     <div class="actions"><button class="button primary" id="copy">Copy URL</button><a class="button secondary" download="TS-JioTV.m3u" href="<?= playlistUrl() ?>">Download</a></div>

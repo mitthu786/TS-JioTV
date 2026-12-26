@@ -4,7 +4,7 @@
   <p><strong>Live TV, seven-day catch-up and M3U playlists on your own PHP server.</strong></p>
   <p>
     <a href="LICENSE"><img alt="GPL v3" src="https://img.shields.io/badge/license-GPL%20v3-2c9d74?style=flat-square"></a>
-    <a href="https://www.php.net/"><img alt="PHP 8.1 or newer" src="https://img.shields.io/badge/PHP-8.1%2B-777bb4?style=flat-square"></a>
+    <a href="https://www.php.net/"><img alt="PHP 8.0 or newer" src="https://img.shields.io/badge/PHP-8.0%2B-777bb4?style=flat-square"></a>
     <img alt="HLS and DASH" src="https://img.shields.io/badge/streaming-HLS%20%2B%20DASH-ff374d?style=flat-square">
     <a href="https://tsneh.vercel.app/ts-tg"><img alt="Join the Telegram community" src="https://img.shields.io/badge/Telegram-Community-229ed9?style=flat-square"></a>
   </p>
@@ -60,11 +60,11 @@ The player previews show the poster before playback. Select any screenshot to op
 
 ### 1. Prepare your PHP server
 
-Use **PHP 8.1 or newer** with cURL, OpenSSL, DOM/XML, JSON, sessions and ctype. The app needs no Composer or npm installation. JW Player loads from its hosted library.
+Use **PHP 8.0 or newer** (8.1+ recommended) with cURL, OpenSSL, DOM/XML, JSON, sessions and ctype. The app needs no Composer or npm installation. JW Player loads from its hosted library.
 
-- **Windows or Linux** — Use [XAMPP](https://www.apachefriends.org/download.html) or an existing PHP server. For Apache, enable `mod_rewrite` and allow the included `.htaccess` rules.
-- **Android** — Use a local PHP server such as KSWEB with the required extensions, or open the app on a trusted LAN using the server computer's address.
-- **Nginx or LiteSpeed** - If your server ignores Apache rules, disable directory listings and block access to dotfiles, INI files, archives, backups, `storage/`, `app/Core/`, `app/Views/` and `app/assets/data/` before signing in. Use the PHP links below when rewrites are unavailable.
+- **Windows or Linux** — Use [XAMPP](https://www.apachefriends.org/download.html) or an existing PHP server. For Apache, enable `mod_rewrite` and allow the included `.htaccess` rules. If a strict Apache host returns HTTP 500 before PHP runs, remove `Options -Indexes` from the root `.htaccess` (the included `index.php` guards already block directory listings in internal folders).
+- **Android** — Use a local PHP server such as KSWEB with the required extensions, or open the app on a trusted LAN using the server computer's address. If `/storage/emulated/0` is read-only or cleared unexpectedly, set `TSJIO_STORAGE` and `TSJIO_SESSIONS` to persistent app-private directories.
+- **Nginx, Lighttpd or LiteSpeed** — These servers ignore `.htaccess`. Copy the security (and optional rewrite) rules from [docs/nginx.conf](docs/nginx.conf) or [docs/lighttpd.conf](docs/lighttpd.conf) before signing in to block dotfiles, INI files, archives, backups, `storage/`, `app/Core/`, `app/Views/` and `app/assets/data/`. Without rewrite rules, TS-JioTV automatically uses portable `.php` links.
 
 ### 2. Install the project
 
@@ -132,7 +132,7 @@ hostname = ""
 | `allow_lan`     | Allow devices on a trusted private network. Leave off for local use.                                                                                                                      |
 | `hostname`      | Optional virtual host name without a protocol, port or path.                                                                                                                              |
 
-Settings saves playback and network overrides in the ignored `config.local.ini`. PHP needs write access to the project directory to save from the interface. You can also edit the files directly.
+Settings saves playback and network overrides in the ignored `config.local.ini` (falling back to `storage/config.local.ini` if the project root is read-only). PHP needs write access to either the project directory or storage directory to save from the interface. You can also edit the files directly.
 
 Use Settings to refresh the session, switch accounts or sign out on all devices. The page locks after 15 minutes or when you choose **Lock now**. Five failed password attempts block that client for the rest of the ten-minute window.
 

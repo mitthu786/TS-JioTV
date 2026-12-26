@@ -42,13 +42,13 @@ function catalog(): array
     }
     $path = STORAGE . '/' . CATALOG_CACHE . '.php';
     $cached = json_decode(readStored(CATALOG_CACHE), true);
-    if ($cached && filemtime($path) > time() - CATALOG_TTL) {
+    if ($cached && is_file($path) && @filemtime($path) > time() - CATALOG_TTL) {
         return $result = [$cached, false];
     }
     return $result = locked(CATALOG_CACHE, static function () use ($path, $cached) {
         // Another request may have refreshed the shared file while we waited.
         clearstatcache(true, $path);
-        if (is_file($path) && filemtime($path) > time() - CATALOG_TTL) {
+        if (is_file($path) && @filemtime($path) > time() - CATALOG_TTL) {
             $updated = json_decode(readStored(CATALOG_CACHE), true);
             if ($updated) {
                 return [$updated, false];
@@ -56,7 +56,10 @@ function catalog(): array
         }
         [$status, $body] = requestUpstream(M3U_FEED, [], null, 6);
         $rows = $status === 200 ? json_decode($body, true) : null;
-        $fresh = is_array($rows) && array_is_list($rows) ? channelRows($rows) : [];
+        $isList = is_array($rows) && (function_exists('array_is_list')
+            ? array_is_list($rows)
+            : ($rows === [] || array_keys($rows) === range(0, count($rows) - 1)));
+        $fresh = $isList ? channelRows($rows) : [];
         if ($fresh) {
             storeValue(CATALOG_CACHE, json_encode($fresh, JSON_THROW_ON_ERROR));
             return [$fresh, false];

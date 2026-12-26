@@ -30,6 +30,9 @@ function expandDashTemplate(string $template, array $ids, array $params): ?strin
 
 function rewriteDash(string $body, string $base, array $context, array $account): string
 {
+    if (!class_exists('DOMDocument')) {
+        fail(503, 'PHP DOM/XML extension is required. Enable dom/xml in php.ini.');
+    }
     $xml = new DOMDocument();
     if (!$body || stripos($body, '<!DOCTYPE') !== false
         || !$xml->loadXML($body, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)

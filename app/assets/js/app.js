@@ -30,6 +30,7 @@ find('#playlist').addEventListener('change', () => {
     const url = new URL(input.defaultValue);
     if (find('#playlistScope').value) url.searchParams.set('catchup', '1');
     if (find('#playlistGroup').value) url.searchParams.set('group', 'lang');
+    if (find('#playlistFormat').value) url.searchParams.set('portable', '1');
     input.value = url.href;
     find('#playlist a[download]').href = url.href;
 });

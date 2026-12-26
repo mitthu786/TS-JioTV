@@ -24,12 +24,25 @@ function readConfig(string $path): array
     return $values;
 }
 
+function localConfigPath(): string
+{
+    $rootFile = ROOT . '/config.local.ini';
+    $storageFile = defined('STORAGE') && STORAGE !== ROOT ? STORAGE . '/config.local.ini' : '';
+    if ($storageFile === '' || !is_file($storageFile)) {
+        return $rootFile;
+    }
+    if (!is_file($rootFile)) {
+        return $storageFile;
+    }
+    return (@filemtime($storageFile) ?: 0) > (@filemtime($rootFile) ?: 0) ? $storageFile : $rootFile;
+}
+
 function setting(string $name)
 {
     static $options;
     if ($options === null) {
         $options = readConfig(ROOT . '/config.ini') + CONFIG_DEFAULTS;
-        $local = ROOT . '/config.local.ini';
+        $local = localConfigPath();
         if (is_file($local)) {
             $options = array_intersect_key(readConfig($local), CONFIG_DEFAULTS) + $options;
         }
@@ -90,24 +103,43 @@ function localConfigText(string $text, array $values, array $defaults): string
     return rtrim(implode("\n", $out)) . "\n";
 }
 
+function writeConfigFile(string $dir, string $file, string $new, array $values, array $defaults): bool
+{
+    $tmp = $dir . '/.settings-' . bin2hex(random_bytes(12)) . '.ini';
+    try {
+        if (@file_put_contents($tmp, $new) !== strlen($new)
+            || array_diff_assoc($values, readConfig($tmp) + $defaults)) {
+            return false;
+        }
+        if (@rename($tmp, $file)) {
+            return true;
+        }
+        usleep(20000);
+        return @rename($tmp, $file);
+    } finally {
+        if (is_file($tmp)) {
+            @unlink($tmp);
+        }
+    }
+}
+
 function saveConfig(array $values): void
 {
     locked('config', static function () use ($values) {
-        $file = ROOT . '/config.local.ini';
+        $file = localConfigPath();
         $defaults = readConfig(ROOT . '/config.ini') + CONFIG_DEFAULTS;
         $text = is_file($file) ? file_get_contents($file) : "[settings]\n";
         $new = localConfigText($text, $values, $defaults);
-        $tmp = ROOT . '/.settings-' . bin2hex(random_bytes(12)) . '.ini';
-        try {
-            if (file_put_contents($tmp, $new, LOCK_EX) !== strlen($new)
-                || array_diff_assoc($values, readConfig($tmp) + $defaults)
-                || !rename($tmp, $file)) {
-                throw new RuntimeException('Configuration write failed');
+        if (writeConfigFile(ROOT, ROOT . '/config.local.ini', $new, $values, $defaults)) {
+            if (defined('STORAGE') && STORAGE !== ROOT && is_file(STORAGE . '/config.local.ini')) {
+                @unlink(STORAGE . '/config.local.ini');
             }
-        } finally {
-            if (is_file($tmp)) {
-                unlink($tmp);
-            }
+            return;
         }
+        if (defined('STORAGE') && STORAGE !== ROOT
+            && writeConfigFile(STORAGE, STORAGE . '/config.local.ini', $new, $values, $defaults)) {
+            return;
+        }
+        throw new RuntimeException('Configuration write failed');
     });
 }

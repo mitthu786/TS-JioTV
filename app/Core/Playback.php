@@ -112,7 +112,7 @@ function playChannel(bool $catchup): void
     // One retry only, without a recursive HTTP request back into PHP.
     if ($code !== 200 && $code !== NO_ELIGIBLE_PLAN && ($code === 401
         || (tokenExpiry($account) ?: PHP_INT_MAX) <= time()
-        || filemtime(STORAGE . '/account.php') < time() - 7000) && refreshAccount($account)) {
+        || (is_file(STORAGE . '/account.php') && @filemtime(STORAGE . '/account.php') < time() - 7000)) && refreshAccount($account)) {
         $account = requireAccount();
         [$code, $url, $widevine] = playbackRequest($fields, $account);
     }

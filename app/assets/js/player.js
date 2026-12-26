@@ -12,10 +12,10 @@ let player;
 let fallback;
 let generation = 0;
 
-function loadScript(url) {
+function loadScript(url, timeoutMs = 10000) {
     return new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        const timer = setTimeout(() => reject(new Error('Player load timed out')), 10000);
+        const timer = setTimeout(() => reject(new Error('Player load timed out')), timeoutMs);
         script.src = url;
         script.referrerPolicy = 'no-referrer';
         script.onload = () => {
@@ -205,7 +205,7 @@ async function startPlayer() {
         return;
     }
     try {
-        await loadScript(jwLibrary);
+        await loadScript(jwLibrary, 5000);
         if (!window.jwplayer) throw new Error('JW Player unavailable');
     } catch {
         await useFallback();
