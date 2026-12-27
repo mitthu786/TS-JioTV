@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 const CATALOG_CACHE = 'm3u_catalog';
 const CATALOG_TTL = 600;
+const EPG_TTL = 300;
 
 function channelRows(array $rows): array
 {
@@ -101,9 +102,75 @@ function recommendedChannels(array $channels, array $current, int $limit = 6): a
     return array_column(array_slice($ranked, 0, $limit), 'item');
 }
 
+function refreshCatalog(): array
+{
+    $path = STORAGE . '/' . CATALOG_CACHE . '.php';
+    return locked(CATALOG_CACHE, static function () use ($path) {
+        [$status, $body] = requestUpstream(M3U_FEED, [], null, 6);
+        $rows = $status === 200 ? json_decode($body, true) : null;
+        $isList = is_array($rows) && (function_exists('array_is_list')
+            ? array_is_list($rows)
+            : ($rows === [] || array_keys($rows) === range(0, count($rows) - 1)));
+        $fresh = $isList ? channelRows($rows) : [];
+        if ($fresh) {
+            storeValue(CATALOG_CACHE, json_encode($fresh, JSON_THROW_ON_ERROR));
+            clearstatcache(true, $path);
+            return [$fresh, false];
+        }
+        $cached = json_decode(readStored(CATALOG_CACHE), true);
+        return [$cached ?: require __DIR__ . '/Featured.php', true];
+    });
+}
+
+function epgCacheDir(): string
+{
+    return STORAGE . '/epg';
+}
+
 function guide(string $id, int $offset): array
 {
+    $dir = epgCacheDir();
+    $safeKey = preg_replace('/[^0-9_-]/', '', $id . '_' . $offset);
+    $file = $dir . '/' . $safeKey . '.php';
+    if (is_file($file) && @filemtime($file) > time() - EPG_TTL) {
+        $raw = @file_get_contents($file);
+        if (is_string($raw) && str_starts_with($raw, FILE_GUARD)) {
+            $cached = json_decode(substr($raw, strlen(FILE_GUARD)), true);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+    }
     [$status, $body] = requestUpstream(guideUrl($id, $offset), ['User-Agent: okhttp/4.12.13'], null, 7);
     $result = json_decode($body, true);
-    return $status === 200 && is_array($result) ? $result : [];
+    if ($status === 200 && is_array($result)) {
+        if (ensureDir($dir)) {
+            $tmp = $dir . '/.tmp-' . bin2hex(random_bytes(8)) . '.php';
+            $payload = FILE_GUARD . json_encode($result, JSON_THROW_ON_ERROR);
+            if (@file_put_contents($tmp, $payload) === strlen($payload)) {
+                if (!@rename($tmp, $file)) {
+                    @unlink($tmp);
+                }
+            } elseif (is_file($tmp)) {
+                @unlink($tmp);
+            }
+        }
+        return $result;
+    }
+    return [];
+}
+
+function clearEpgCache(): int
+{
+    $dir = epgCacheDir();
+    if (!is_dir($dir)) {
+        return 0;
+    }
+    $removed = 0;
+    foreach (glob($dir . '/*.php') ?: [] as $file) {
+        if (is_file($file) && @unlink($file)) {
+            $removed++;
+        }
+    }
+    return $removed;
 }

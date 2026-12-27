@@ -66,7 +66,7 @@ function requestUpstream(string $url, array $headers = [], ?string $body = null,
     return [$status, (string)$result, $responseHeaders];
 }
 
-function streamUpstream(string $url, array $headers, string $mime, int $timeout = 20): void
+function streamUpstream(string $url, array $headers, string $mime, int $timeout = 20, string $stage = 'segment'): void
 {
     $responseHeaders = [];
     $curl = initCurl($url, $headers, $timeout, $responseHeaders);
@@ -107,10 +107,17 @@ function streamUpstream(string $url, array $headers, string $mime, int $timeout 
             if ($result === false && $status === 0) {
                 logCurlError(curl_errno($curl));
             }
+            if (!headers_sent()) {
+                header('X-JioTV-Stage: ' . $stage);
+            }
+            error_log(sprintf('JioTV playback stage=%s status=%d', $stage, $status));
             fail(in_array($status, [401, 403, 404, 416, 429], true) ? $status : 502, 'Media request failed.');
         }
         if ($result === false) {
             logCurlError(curl_errno($curl));
+            if (!headers_sent()) {
+                header('X-JioTV-Stage: ' . $stage);
+            }
             fail(502, 'Media request failed.');
         }
         $emitHeaders();

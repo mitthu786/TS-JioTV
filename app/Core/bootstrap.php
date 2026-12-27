@@ -234,7 +234,7 @@ function contentPolicy(bool $player = false): string
     return "default-src 'self'; script-src 'self'$scripts; style-src 'self'$styles; img-src 'self' $images; "
         . "media-src 'self' blob: $media; "
         . "connect-src 'self' $media$connections; "
-        . "worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
+        . "manifest-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
 }
 
 if (PHP_SAPI !== 'cli') {

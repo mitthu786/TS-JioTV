@@ -25,17 +25,45 @@ function ticketPurpose(array $account): string
     return 'relay:' . hash('sha256', $account['deviceId'] . ':' . $account['ssoToken']);
 }
 
+function hasCdnToken(string $url): bool
+{
+    return (bool)preg_match('~(?:[?&/])(?:__hdnea|hdntl|hdnts)[^=]*=~i', $url);
+}
+
+function appendCdnToken(string $url, string $cookie): string
+{
+    if ($cookie === '' || hasCdnToken($url)) {
+        return $url;
+    }
+    $query = str_replace('; ', '&', $cookie);
+    return $url . (str_contains($url, '?') ? '&' : '?') . $query;
+}
+
+function mergeCdnCookies(string $existing, array $setCookieHeaders): string
+{
+    $map = [];
+    foreach (explode('; ', $existing) as $pair) {
+        if ($pair !== '' && str_contains($pair, '=')) {
+            $name = strtolower(explode('=', $pair, 2)[0]);
+            $map[$name] = $pair;
+        }
+    }
+    foreach ($setCookieHeaders as $line) {
+        if (preg_match('/^((?:__hdnea|hdntl|hdnts)[^=]*=[^;]+)/i', $line, $m)) {
+            $name = strtolower(explode('=', $m[1], 2)[0]);
+            $map[$name] = $m[1];
+        }
+    }
+    return implode('; ', array_values($map));
+}
+
 function mediaLink(string $url, string $kind, array $context, array $account): string
 {
     if (!mediaUrlAllowed($url)) {
         fail(502, 'Unsupported media host.');
     }
     if ($kind === 'segment' && !setting('proxy') && !$context['sony']) {
-        $cookie = $context['cookie'];
-        if ($cookie && !str_contains($url, '__hdnea')) {
-            $url .= (str_contains($url, '?') ? '&' : '?') . $cookie;
-        }
-        return $url;
+        return appendCdnToken($url, $context['cookie']);
     }
     $expires = time() + 14400;
     $payload = json_encode(compact('url', 'kind', 'context', 'expires'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
@@ -111,12 +139,12 @@ function serveResource(string $url, string $kind, array $context, array $account
         $headers[] = 'Cookie: ' . $cookie;
     }
     if (!str_starts_with($kind, 'dash') && ($context['sony'] || $kind === 'key'
-        || ($kind === 'segment' && !$context['bpk']) || ($context['catchup'] && $kind === 'master'))) {
-        $headers = mediaHeaders($account, $cookie, $context['id'], $context['sony'], $context['catchup']);
+        || ($kind === 'segment' && !$context['bpk'])
+        || ($context['catchup'] && in_array($kind, ['master', 'playlist', 'segment'], true)))) {
+        $headers = mediaHeaders($account, $cookie, $context['id'], $context['sony'], $context['catchup'], $context['srno'] ?? null);
     }
-    if ($context['catchup'] && !$context['sony'] && !$context['bpk'] && $kind === 'playlist'
-        && !str_contains($url, '__hdnea') && $cookie !== '') {
-        $url .= (str_contains($url, '?') ? '&' : '?') . $cookie;
+    if ($context['catchup'] && !$context['sony'] && !$context['bpk'] && $kind === 'playlist') {
+        $url = appendCdnToken($url, $cookie);
     }
     if (!$playlist && isset($_SERVER['HTTP_RANGE'])) {
         $range = $_SERVER['HTTP_RANGE'];
@@ -130,19 +158,17 @@ function serveResource(string $url, string $kind, array $context, array $account
             'ts' => 'video/mp2t', 'aac' => 'audio/aac', 'vtt' => 'text/vtt',
             'm4s', 'mp4', 'dash' => 'video/mp4', default => 'application/octet-stream'
         };
-        streamUpstream($url, $headers, $mime, 20);
+        streamUpstream($url, $headers, $mime, 20, 'cdn-' . $kind);
         return;
     }
     [$status, $body, $response] = requestUpstream($url, $headers, null, 20);
     if (!in_array($status, [200,206], true)) {
-        fail(in_array($status, [401,403,404,416,429], true) ? $status : 502, 'Media request failed.');
+        setStageHeader('cdn-' . $kind);
+        error_log(sprintf('JioTV CDN %s failed: http=%d catchup=%d', $kind, $status, (int)$context['catchup']));
+        fail(in_array($status, [401,403,404,416,429], true) ? $status : 502, "Media request failed ($kind: HTTP $status).");
     }
-    // Scope each CDN cookie to this playlist, including rotated variant cookies.
-    foreach ($response['set-cookie'] ?? [] as $line) {
-        if (preg_match('/^(__hdnea[^=]*=[^;]+)/i', $line, $m)) {
-            $context['cookie'] = $m[1];
-        }
-    }
+    // Scope each CDN cookie (__hdnea, hdntl, hdnts) to this playlist, including rotated variant cookies.
+    $context['cookie'] = mergeCdnCookies($context['cookie'], $response['set-cookie'] ?? []);
     if ($kind === 'dash') {
         header('Content-Type: application/dash+xml');
         echo rewriteDash($body, $url, $context, $account);
@@ -158,6 +184,7 @@ function relayTicket(): void
     $data = unseal(query('ticket', 24576), ticketPurpose($account));
     $ticket = json_decode($data ?? '', true);
     if (!$ticket || $ticket['expires'] < time()) {
+        setStageHeader('ticket');
         fail(403, 'Invalid or expired media link.');
     }
     $url = $ticket['url'];

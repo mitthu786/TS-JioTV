@@ -1,0 +1,30 @@
+# TS-JioTV Docker Compose
+# Author: Techie Sneh (SnehTV) <techiesneh@protonmail.com>
+
+services:
+  ts-jiotv:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ts-jiotv
+    restart: unless-stopped
+    labels:
+      org.opencontainers.image.title: "TS-JioTV"
+      org.opencontainers.image.authors: "Techie Sneh (SnehTV) <techiesneh@protonmail.com>"
+      org.opencontainers.image.source: "https://github.com/mitthu786/TS-JioTV"
+      org.opencontainers.image.licenses: "GPL-3.0-or-later"
+    # Bound to localhost by default. Change to "8080:80" only on a trusted private LAN.
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      TSJIO_STORAGE: /var/lib/ts-jiotv/storage
+      TSJIO_SESSIONS: /var/lib/ts-jiotv/sessions
+      # Optional: set a stable 64-character hex secret for AES-256-GCM storage encryption.
+      # TSJIO_KEY: ""
+    volumes:
+      - tsjiotv_storage:/var/lib/ts-jiotv/storage
+      - tsjiotv_sessions:/var/lib/ts-jiotv/sessions
+
+volumes:
+  tsjiotv_storage:
+  tsjiotv_sessions:

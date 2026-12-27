@@ -15,6 +15,9 @@ $assets = appUrl('assets/');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#090b11">
+    <meta name="author" content="Techie Sneh (SnehTV)">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="<?= e($home) ?>manifest.json">
     <title><?= e($title) ?> · JioTV+</title>
     <link rel="icon" href="<?= $assets ?>images/mark.svg">
     <link rel="preload" as="font" type="font/woff2" href="<?= $assets ?>vendor/manrope.woff2" crossorigin>

@@ -76,6 +76,16 @@ git clone https://github.com/mitthu786/TS-JioTV.git TS-JioTV
 
 On Windows with XAMPP, the home page should be at `C:\xampp\htdocs\TS-JioTV\index.php`. Keep the hidden `.htaccess` files. Give PHP write access to `storage/` and its session directory.
 
+### Docker / Docker Compose
+
+Run TS-JioTV with persistent storage and sessions outside the web root:
+
+```sh
+docker compose up -d --build
+```
+
+Then open [http://localhost:8080/](http://localhost:8080/). The port is bound to `127.0.0.1:8080` by default; change it to `8080:80` in [docker-compose.yml](docker-compose.yml) only on a trusted private LAN. Change `lock_password` in [config.ini](config.ini) before sharing the server.
+
 ### 3. Start watching
 
 1. Start the server and open [TS-JioTV](http://localhost/TS-JioTV/). If your server uses port 8000, open [localhost on port 8000](http://localhost:8000/TS-JioTV/).

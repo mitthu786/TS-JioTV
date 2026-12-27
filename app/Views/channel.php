@@ -39,7 +39,8 @@ require __DIR__ . '/header.php';
             <?php endfor ?>
         </div>
         <?php if ($offset !== null):
-            $count = 0; ?>
+            $count = 0;
+            $nowTs = time(); ?>
             <div class="episodes">
                 <?php foreach ((array)($guide['epg'] ?? []) as $episode):
                     if (empty($episode['startEpoch']) || empty($episode['endEpoch']) || empty($episode['srno'])) {
@@ -54,15 +55,26 @@ require __DIR__ . '/header.php';
                         continue;
                     }
                     $count++;
-                    $url = replayUrl($id, $episode['srno'], $begin, $finish, $name);
+                    $isFuture = $start > $nowTs;
+                    $isLiveNow = $start <= $nowTs && $end > $nowTs;
+                    $url = $isLiveNow ? $play : replayUrl($id, $episode['srno'], $begin, $finish, $name);
                     $poster = programPoster($episode);
                 ?>
+                <?php if ($isFuture): ?>
+                <div class="episode upcoming" aria-disabled="true">
+                    <?php if ($poster): ?><img data-fallback loading="lazy" src="<?= e($poster) ?>" alt=""><?php endif ?>
+                    <time><?= date('d M · g:i A', $start) ?> – <?= date('g:i A', $end) ?> IST</time>
+                    <h3><?= e($name) ?></h3><p><?= e($episode['description'] ?? '') ?></p>
+                    <span class="link upcoming-label"><?= icon('clock') ?> Upcoming</span>
+                </div>
+                <?php else: ?>
                 <a class="episode" href="<?= e($url) ?>">
                     <?php if ($poster): ?><img data-fallback loading="lazy" src="<?= e($poster) ?>" alt=""><?php endif ?>
                     <time><?= date('d M · g:i A', $start) ?> – <?= date('g:i A', $end) ?> IST</time>
                     <h3><?= e($name) ?></h3><p><?= e($episode['description'] ?? '') ?></p>
-                    <span class="link"><?= icon('play') ?> Watch now</span>
+                    <span class="link"><?= $isLiveNow ? icon('live') . ' Watch Live' : icon('play') . ' Watch now' ?></span>
                 </a>
+                <?php endif ?>
                 <?php endforeach ?>
             </div>
             <?php if (!$count): ?><div class="empty"><h3>No programs available</h3><p>Try another day or reload the guide.</p><a class="link" href="">Retry</a></div><?php endif ?>

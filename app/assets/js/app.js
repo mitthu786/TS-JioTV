@@ -35,6 +35,7 @@ find('#playlist').addEventListener('change', () => {
     find('#playlist a[download]').href = url.href;
 });
 
+find('#playlistUrl')?.addEventListener('click', (event) => event.currentTarget.select());
 find('#copy').onclick = async (event) => {
     const button = event.currentTarget;
     const input = find('#playlistUrl');
@@ -87,3 +88,6 @@ document.addEventListener('error', (event) => {
 all('img[data-fallback]').forEach((img) => {
     if (img.complete && !img.naturalWidth) img.hidden = true;
 });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register(root + 'sw.js', { scope: root }).catch(() => {});
+}

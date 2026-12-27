@@ -1,0 +1,14 @@
+.git
+.github
+.idea
+docs/screenshots
+test
+tests
+decrypt
+storage/*
+!storage/.htaccess
+!storage/index.php
+config.local.ini
+*.jtv
+*.log
+*.zip

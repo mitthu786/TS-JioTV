@@ -1,0 +1,19 @@
+{
+  "name": "TS-JioTV",
+  "short_name": "JioTV+",
+  "description": "Live TV, seven-day catch-up and M3U playlists on your own PHP server.",
+  "author": "Techie Sneh (SnehTV)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b11",
+  "theme_color": "#090b11",
+  "icons": [
+    {
+      "src": "app/assets/images/mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
